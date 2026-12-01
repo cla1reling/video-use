@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12281d">
+<title>Merry Little Photobooth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#a8202a; --red-deep:#6e1218; --pine:#1d3d2c; --pine-deep:#10251a;
+  --cream:#f6eedd; --cream-2:#ebdfc6; --gold:#d6ad55; --gold-soft:#f0d48f; --ink:#2a1a14;
+  --script:'Caveat', 'Bradley Hand', 'Segoe Print', cursive;
+  --sans:'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:var(--sans); color:var(--cream);
+  background:
+    radial-gradient(120% 80% at 50% 0%, #24503a 0%, var(--pine) 45%, var(--pine-deep) 100%);
+  background-color:var(--pine-deep);
+  min-height:100vh; min-height:100svh; overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+body::after{ /* film/paper grain over the whole page */
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:50;
+  background-image:var(--noise); background-size:180px; opacity:.07; mix-blend-mode:overlay;
+}
+#bgSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+button,select,input{font-family:inherit}
+[hidden]{display:none !important}
+
+/* ---------- twinkle lights ---------- */
+.lights{position:fixed;top:0;left:0;right:0;height:46px;z-index:40;pointer-events:none;overflow:hidden}
+.lights svg{position:absolute;inset:0;width:100%;height:46px}
+.bulb{position:absolute;top:0;width:10px;height:16px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+  transform:translateX(-50%);animation:twinkle 2.4s ease-in-out infinite}
+.bulb::before{content:"";position:absolute;left:2px;top:-4px;width:6px;height:6px;border-radius:2px;background:#3b3b2c}
+@keyframes twinkle{
+  0%,100%{opacity:1;filter:brightness(1.15);box-shadow:0 0 10px 3px var(--glow)}
+  50%{opacity:.45;filter:brightness(.7);box-shadow:0 0 2px 0 var(--glow)}
+}
+@media (prefers-reduced-motion: reduce){ .bulb{animation:none} }
+
+/* ---------- layout ---------- */
+.screen{position:relative;z-index:1;min-height:100vh;min-height:100svh;padding:58px 16px 24px;
+  padding-left:max(16px, env(safe-area-inset-left));padding-right:max(16px, env(safe-area-inset-right))}
+
+.btn{appearance:none;border:0;cursor:pointer;border-radius:999px;font-weight:800;letter-spacing:.02em;
+  padding:12px 22px;font-size:16px;color:var(--ink);background:var(--cream);
+  box-shadow:0 2px 0 rgba(0,0,0,.25), inset 0 -2px 0 rgba(0,0,0,.08);
+  transition:transform .12s ease, filter .15s ease, background .2s}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.red{background:var(--red);color:var(--cream);box-shadow:0 0 0 3px rgba(214,173,85,.55),0 6px 20px rgba(0,0,0,.35)}
+.btn.gold{background:var(--gold);color:var(--ink)}
+.btn.ghost{background:rgba(246,238,221,.1);color:var(--cream);box-shadow:inset 0 0 0 1.5px rgba(246,238,221,.35)}
+.btn.small{padding:8px 14px;font-size:14px}
+.btn:focus-visible,.chip:focus-visible,.swatch:focus-visible{outline:3px solid var(--gold-soft);outline-offset:3px}
+
+/* ---------- landing ---------- */
+#landing{display:flex;align-items:center;justify-content:center;text-align:center}
+.hero{max-width:680px}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-soft);opacity:.9}
+.title{font-family:var(--script);font-weight:700;line-height:.86;margin:14px 0 10px;
+  font-size:clamp(68px, 15vw, 150px);color:var(--cream);
+  text-shadow:0 2px 0 var(--red-deep), 0 0 28px rgba(240,212,143,.35)}
+.title span{display:block;color:var(--gold-soft)}
+.lede{font-size:18px;line-height:1.5;opacity:.88;margin:0 auto 28px;max-width:30em}
+.btn.big{font-size:20px;padding:18px 44px}
+.note{margin-top:22px;font-size:14px;opacity:.72;line-height:1.5}
+.mini-strip{display:inline-flex;gap:6px;margin-bottom:6px}
+.mini-strip i{display:block;width:16px;height:12px;border-radius:2px;background:var(--cream);opacity:.85;transform:rotate(-4deg)}
+.mini-strip i:nth-child(2){background:var(--red);transform:rotate(3deg)}
+.mini-strip i:nth-child(3){background:var(--gold);transform:rotate(-2deg)}
+.mini-strip i:nth-child(4){background:#4f8a5c;transform:rotate(5deg)}
+
+/* ---------- booth ---------- */
+#booth{display:flex;flex-direction:column;align-items:center;gap:14px}
+.topbar{width:100%;max-width:1180px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-family:var(--script);font-size:30px;font-weight:700;color:var(--gold-soft)}
+.counter{font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.85;min-width:90px;text-align:right}
+.booth-main{display:flex;align-items:center;justify-content:center;gap:18px;width:100%}
+.stage{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#000;
+  width:min(calc(100vw - 32px - 130px), calc((100vh - 330px) * 4 / 3), 1000px);
+  width:min(calc(100vw - 32px - 130px), calc((100svh - 330px) * 4 / 3), 1000px);
+  box-shadow:0 0 0 6px var(--cream), 0 0 0 9px rgba(214,173,85,.6), 0 20px 50px rgba(0,0,0,.5)}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);transition:filter .25s}
+.stage .layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.grain{background-image:var(--noise);background-size:160px;mix-blend-mode:overlay;opacity:.1;animation:grainmove .5s steps(5) infinite}
+@keyframes grainmove{0%{background-position:0 0}20%{background-position:-40px 30px}40%{background-position:50px -20px}60%{background-position:-20px -50px}80%{background-position:30px 40px}100%{background-position:0 0}}
+.vignette{background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.45) 100%);opacity:0;transition:opacity .25s}
+.glowwash{background:radial-gradient(ellipse at 50% 40%, rgba(255,240,220,.35), transparent 70%);mix-blend-mode:screen;opacity:0;transition:opacity .25s}
+.stage[data-filter="bw"] video{filter:grayscale(1) contrast(1.4) brightness(1.04)}
+.stage[data-filter="warm"] video{filter:sepia(.42) saturate(1.15) contrast(.88) brightness(1.06)}
+.stage[data-filter="glow"] video{filter:brightness(1.12) contrast(.9) saturate(1.08) blur(.4px)}
+.stage[data-filter="bw"] .grain{opacity:.32}
+.stage[data-filter="warm"] .grain{opacity:.24}
+.stage[data-filter="glow"] .grain{opacity:.12}
+.stage[data-filter="bw"] .vignette,.stage[data-filter="warm"] .vignette{opacity:1}
+.stage[data-filter="glow"] .glowwash{opacity:1}
+#freeze{opacity:0;transition:opacity .2s}
+#freeze.show{opacity:1}
+.countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.countdown b{font-family:var(--script);font-weight:700;font-size:min(34vw, 300px);line-height:1;color:var(--cream);
+  text-shadow:0 4px 0 var(--red), 0 0 40px rgba(0,0,0,.45);opacity:0}
+.countdown b.pop{animation:pop 1s cubic-bezier(.2,.9,.3,1.2) forwards}
+@keyframes pop{0%{transform:scale(.3);opacity:0}18%{transform:scale(1.12);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.stage-msg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(16,37,26,.75);
+  padding:6px 14px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.06em;opacity:0;transition:opacity .2s;white-space:nowrap}
+.stage-msg.show{opacity:1}
+#flash{position:fixed;inset:0;background:#fff;z-index:60;opacity:0;pointer-events:none}
+#flash.go{animation:flash .55s ease-out}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+
+.thumbs{display:flex;flex-direction:column;gap:8px;padding:10px 10px 22px;background:var(--cream);border-radius:6px;
+  box-shadow:0 10px 26px rgba(0,0,0,.4);transform:rotate(2deg);width:112px;flex:none}
+.thumb{aspect-ratio:4/3;background:#d9ccb1;border-radius:2px;overflow:hidden;position:relative}
+.thumb::after{content:attr(data-n);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--script);font-size:24px;color:rgba(42,26,20,.35)}
+.thumb canvas{width:100%;height:100%;display:block;animation:dropin .45s cubic-bezier(.2,.9,.3,1.3)}
+.thumb.filled::after{display:none}
+@keyframes dropin{0%{transform:scale(1.4);opacity:0}100%{transform:none;opacity:1}}
+.thumbs-cap{font-family:var(--script);color:var(--red);font-size:18px;text-align:center;margin-top:2px;line-height:1}
+
+.controls{width:100%;max-width:1000px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{appearance:none;border:0;cursor:pointer;border-radius:999px;padding:8px 14px;font-weight:800;font-size:14px;
+  background:rgba(246,238,221,.1);color:var(--cream);box-shadow:inset 0 0 0 1.5px rgba(246,238,221,.3)}
+.chip[aria-pressed="true"]{background:var(--cream);color:var(--ink);box-shadow:0 0 0 2px var(--gold)}
+.row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.toggle[aria-pressed="false"]{opacity:.55;text-decoration:line-through}
+.select{appearance:none;border:0;border-radius:999px;padding:8px 30px 8px 14px;font-weight:800;font-size:14px;color:var(--cream);
+  background:rgba(246,238,221,.1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23f6eedd'/%3E%3C/svg%3E") no-repeat right 12px center;
+  box-shadow:inset 0 0 0 1.5px rgba(246,238,221,.3);cursor:pointer}
+.select option{color:#222}
+.shutter{width:84px;height:84px;border-radius:50%;border:0;cursor:pointer;background:var(--red);position:relative;
+  box-shadow:0 0 0 5px var(--cream), 0 0 0 8px var(--gold), 0 10px 26px rgba(0,0,0,.45);transition:transform .12s}
+.shutter:active{transform:scale(.94)}
+.shutter:disabled{opacity:.5;cursor:not-allowed}
+.shutter span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--cream);font-size:15px;letter-spacing:.06em}
+.hint{font-size:12px;opacity:.6}
+kbd{font-family:var(--sans);background:rgba(246,238,221,.15);border-radius:5px;padding:1px 6px;font-size:11px}
+
+/* ---------- result ---------- */
+#result{display:flex;align-items:flex-start;justify-content:center;gap:36px;flex-wrap:wrap}
+.strip-wrap{position:relative;display:flex;justify-content:center}
+#stripCanvas{display:block;height:auto;width:auto;max-width:100%;
+  max-height:calc(100vh - 100px);max-height:calc(100svh - 100px);
+  box-shadow:0 24px 60px rgba(0,0,0,.55);transform:rotate(-1.2deg);border-radius:2px;
+  animation:develop 1.4s ease-out}
+@keyframes develop{0%{filter:brightness(2.2) saturate(0);transform:rotate(-1.2deg) translateY(-30px);opacity:0}40%{opacity:1}100%{filter:none;transform:rotate(-1.2deg)}}
+.panel{width:min(100%, 380px);display:flex;flex-direction:column;gap:18px;padding-top:6px}
+.panel h2{font-family:var(--script);font-size:52px;line-height:.9;margin:0;color:var(--gold-soft)}
+.panel h2 + p{margin:6px 0 0;opacity:.8}
+.field label,.field .lbl{display:block;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;opacity:.75;margin-bottom:8px}
+.text{width:100%;border:0;border-radius:14px;padding:12px 16px;font-family:var(--script);font-size:28px;color:var(--ink);background:var(--cream);
+  box-shadow:inset 0 2px 0 rgba(0,0,0,.08)}
+.text:focus{outline:3px solid var(--gold);outline-offset:2px}
+.check{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;opacity:.85;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--red)}
+.swatches{display:flex;gap:12px}
+.swatch{width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15);position:relative}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 3px var(--pine-deep),0 0 0 6px var(--gold)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions .wide{grid-column:1 / -1}
+.privacy{font-size:12px;opacity:.6;line-height:1.5}
+
+/* ---------- modals ---------- */
+.modal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,20,13,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.card{background:var(--cream);color:var(--ink);border-radius:22px;padding:26px;max-width:440px;width:100%;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.card h3{font-family:var(--script);font-size:44px;margin:0 0 6px;color:var(--red);line-height:1}
+.card p{line-height:1.5;margin:0 0 18px;color:#4a3a30}
+.card .row{gap:10px}
+.card .btn.ghost{color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(42,26,20,.3)}
+#flipVideo{width:100%;border-radius:10px;background:#000;display:block;margin-bottom:16px}
+.spinner{width:36px;height:36px;border-radius:50%;border:4px solid rgba(168,32,42,.2);border-top-color:var(--red);margin:10px auto 16px;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- mobile ---------- */
+@media (max-width: 720px){
+  .booth-main{flex-direction:column;gap:14px}
+  .stage{width:calc(100vw - 32px);border-radius:14px}
+  .thumbs{flex-direction:row;width:auto;transform:none;padding:8px;gap:6px}
+  .thumb{width:58px}
+  .thumbs-cap{display:none}
+  .brand{display:none}
+  #booth{gap:10px;padding-top:50px}
+  .chips{gap:6px;flex-wrap:nowrap}
+  .chip{padding:7px 10px;font-size:12.5px;white-space:nowrap}
+  .controls{gap:10px}
+  .select{font-size:12.5px;padding:7px 28px 7px 12px}
+  .thumbs{padding:6px}
+  .thumb{width:50px}
+  .shutter{width:76px;height:76px}
+  .hint{display:none}
+  #result{gap:22px}
+  #stripCanvas{max-height:72svh}
+  .panel h2{font-size:42px}
+}
+</style>
+</head>
+<body>
+<canvas id="bgSnow" aria-hidden="true"></canvas>
+<div class="lights" id="lights" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div>
+
+<!-- ============ LANDING ============ -->
+<main class="screen" id="landing">
+  <div class="hero">
+    <div class="mini-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="kicker">4 shots · film grain · snow included</div>
+    <h1 class="title">Merry Little <span>Photobooth</span></h1>
+    <p class="lede">Strike a pose, catch the snow, and walk away with a cosy film-style photo strip made for your stories.</p>
+    <button class="btn red big" id="startBtn">Start ✦</button>
+    <p class="note">📷 We'll ask to use your camera.<br>Everything stays in your browser. Nothing is uploaded.</p>
+  </div>
+</main>
+
+<!-- ============ BOOTH ============ -->
+<main class="screen" id="booth" hidden>
+  <div class="topbar">
+    <button class="btn ghost small" id="backBtn">← Back</button>
+    <div class="brand">merry little photobooth</div>
+    <div class="counter" id="counter">4 shots</div>
+  </div>
+  <div class="booth-main">
+    <div class="stage" id="stage" data-filter="bw">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="layer glowwash"></div>
+      <div class="layer vignette"></div>
+      <div class="layer grain"></div>
+      <canvas class="layer" id="freeze"></canvas>
+      <canvas class="layer" id="stageSnow"></canvas>
+      <div class="countdown"><b id="count"></b></div>
+      <div class="stage-msg" id="stageMsg"></div>
+    </div>
+    <div class="thumbs" id="thumbs" aria-label="Captured photos">
+      <div class="thumb" data-n="1"></div><div class="thumb" data-n="2"></div>
+      <div class="thumb" data-n="3"></div><div class="thumb" data-n="4"></div>
+      <div class="thumbs-cap">your strip</div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="chips" id="filterChips" role="group" aria-label="Filter">
+      <button class="chip" data-filter="none" aria-pressed="false">Original</button>
+      <button class="chip" data-filter="bw" aria-pressed="true">B&amp;W film</button>
+      <button class="chip" data-filter="warm" aria-pressed="false">Warm vintage</button>
+      <button class="chip" data-filter="glow" aria-pressed="false">Soft glow</button>
+    </div>
+    <div class="row">
+      <button class="chip toggle" id="snowToggle" aria-pressed="true">❄ Snow</button>
+      <button class="shutter" id="shootBtn" aria-label="Start taking 4 photos"><span>START</span></button>
+      <button class="chip toggle" id="soundToggle" aria-pressed="true">♪ Sound</button>
+    </div>
+    <div class="row">
+      <select class="select" id="countSel" aria-label="Countdown length">
+        <option value="3" selected>3s countdown</option>
+        <option value="5">5s countdown</option>
+        <option value="10">10s countdown</option>
+      </select>
+      <span class="hint">press <kbd>space</kbd> to start</span>
+    </div>
+  </div>
+</main>
+
+<!-- ============ RESULT ============ -->
+<main class="screen" id="result" hidden>
+  <div class="strip-wrap"><canvas id="stripCanvas" aria-label="Your photo strip"></canvas></div>
+  <div class="panel">
+    <div>
+      <h2>your strip is ready ✦</h2>
+      <p>Make it yours, then save it.</p>
+    </div>
+    <div class="field">
+      <label for="caption">Caption</label>
+      <input class="text" id="caption" maxlength="40" value="merry &amp; bright ❄" autocomplete="off">
+      <label class="check"><input type="checkbox" id="showDate" checked> add the date</label>
+    </div>
+    <div class="field">
+      <span class="lbl">Frame</span>
+      <div class="swatches" id="swatches" role="group" aria-label="Frame color">
+        <button class="swatch" data-theme="cream" aria-label="Cream" aria-pressed="true" style="background:#f4ecdc"></button>
+        <button class="swatch" data-theme="red" aria-label="Christmas red" aria-pressed="false" style="background:#9e1b22"></button>
+        <button class="swatch" data-theme="green" aria-label="Forest green" aria-pressed="false" style="background:#1f4a33;box-shadow:inset 0 0 0 2px rgba(246,238,221,.35)"></button>
+        <button class="swatch" data-theme="black" aria-label="Black" aria-pressed="false" style="background:#141414;box-shadow:inset 0 0 0 2px rgba(246,238,221,.35)"></button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="lbl">Filter</span>
+      <div class="chips" id="resultChips" style="justify-content:flex-start" role="group" aria-label="Filter">
+        <button class="chip" data-filter="none">Original</button>
+        <button class="chip" data-filter="bw">B&amp;W film</button>
+        <button class="chip" data-filter="warm">Warm vintage</button>
+        <button class="chip" data-filter="glow">Soft glow</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn red wide" id="dlStrip">Download strip (PNG)</button>
+      <button class="btn gold" id="dlStory">9:16 story</button>
+      <button class="btn" id="flipBtn">Flipbook clip</button>
+      <button class="btn ghost wide" id="shareBtn" hidden>Share…</button>
+      <button class="btn ghost" id="retakeBtn">Retake</button>
+      <button class="btn ghost" id="homeBtn">Home</button>
+    </div>
+    <p class="privacy">Made entirely on your device. Your photos are never uploaded anywhere.</p>
+  </div>
+</main>
+
+<!-- ============ MODALS ============ -->
+<div class="modal" id="errModal" hidden role="dialog" aria-modal="true" aria-labelledby="errTitle">
+  <div class="card">
+    <h3 id="errTitle">oh, snow!</h3>
+    <p id="errText">We couldn't reach your camera.</p>
+    <div class="row">
+      <button class="btn ghost" id="errClose">Back</button>
+      <button class="btn red" id="errRetry">Try again</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="flipModal" hidden role="dialog" aria-modal="true" aria-labelledby="flipTitle">
+  <div class="card">
+    <h3 id="flipTitle">flipbook</h3>
+    <div id="flipBusy"><div class="spinner"></div><p>Stitching your frames together…</p></div>
+    <div id="flipDone" hidden>
+      <video id="flipVideo" playsinline muted loop autoplay></video>
+      <div class="row">
+        <button class="btn ghost" id="flipClose">Close</button>
+        <a class="btn red" id="flipDl" download>Download clip</a>
+      </div>
+    </div>
+    <div id="flipFail" hidden>
+      <p>Your browser can't record video clips. The strip and story downloads still work!</p>
+      <button class="btn ghost" id="flipClose2">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const isSmall = () => matchMedia('(max-width: 720px), (pointer: coarse)').matches;
+
+/* Shared noise tile: used for CSS grain (page + live preview) and canvas grain overlays */
+const NOISE = (() => {
+  const c = mk(256, 256), x = c.getContext('2d');
+  const img = x.createImageData(256, 256), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = (Math.random() * 255) | 0;
+    d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  return c;
+})();
+document.documentElement.style.setProperty('--noise', `url(${NOISE.toDataURL()})`);
+
+function grainOverlay(ctx, w, h, alpha) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = ctx.createPattern(NOISE, 'repeat');
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+
+/* =====================================================================
+   State
+   ===================================================================== */
+const state = {
+  stream: null,
+  filter: 'bw',
+  snow: true,
+  sound: true,
+  countdown: 3,
+  shots: [],          // { raw: canvas, flakes: [...] | null, seed, cache: {} }
+  theme: 'cream',
+  caption: 'merry & bright ❄',
+  showDate: true,
+  decorSeed: 1,
+  running: false,
+  runId: 0,
+  screen: 'landing',
+};
+const PHOTO_W = 800, PHOTO_H = 600;   // each frame in the strip (4:3)
+
+/* =====================================================================
+   Twinkle lights
+   ===================================================================== */
+(function buildLights() {
+  const wrap = $('#lights');
+  const n = Math.max(12, Math.round(innerWidth / 46));
+  const colors = [['#ff4d4d', 'rgba(255,77,77,.8)'], ['#ffd36b', 'rgba(255,211,107,.8)'],
+                  ['#59d17a', 'rgba(89,209,122,.8)'], ['#fff4dc', 'rgba(255,244,220,.8)']];
+  let path = 'M0 6';
+  const step = 100 / n;
+  for (let i = 0; i < n; i++) {
+    const cx = step * (i + 0.5);
+    path += ` Q ${cx - step / 2 + step / 2} ${i % 2 ? 22 : 16}, ${step * (i + 1)} 6`;
+    const b = document.createElement('i');
+    b.className = 'bulb';
+    const [c, g] = colors[i % colors.length];
+    b.style.left = cx + '%';
+    b.style.top = (i % 2 ? 18 : 13) + 'px';
+    b.style.background = c;
+    b.style.setProperty('--glow', g);
+    b.style.animationDelay = (-(i * 0.37) % 2.4).toFixed(2) + 's';
+    b.style.animationDuration = (2 + (i % 3) * 0.5) + 's';
+    wrap.appendChild(b);
+  }
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 100 46');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.innerHTML = `<path d="${path}" fill="none" stroke="#2c3a24" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+  wrap.prepend(svg);
+})();
+
+/* =====================================================================
+   Snow engine (canvas, normalized coordinates so it can be baked into photos)
+   ===================================================================== */
+const FLAKE = (() => {   // soft flake sprite
+  const c = mk(64, 64), x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.45, 'rgba(255,255,255,.9)');
+  g.addColorStop(0.7, 'rgba(255,255,255,.35)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return c;
+})();
+
+class Snow {
+  constructor(canvas, { count, sizeScale = 1 }) {
+    this.c = canvas; this.ctx = canvas.getContext('2d');
+    this.sizeScale = sizeScale; this.active = false; this.t = 0;
+    this.flakes = Array.from({ length: count }, () => this.spawn(true));
+  }
+  spawn(anywhere) {
+    const s = Math.pow(Math.random(), 2.2);          // mostly small, a few big
+    return {
+      bx: Math.random(), y: anywhere ? Math.random() : -0.05 - Math.random() * 0.1,
+      r: (0.0028 + s * 0.0095) * this.sizeScale,     // radius as fraction of width
+      v: 0.05 + s * 0.13 + Math.random() * 0.03,       // heights per second
+      amp: 0.004 + Math.random() * 0.018, freq: 0.6 + Math.random() * 1.4, ph: Math.random() * 6.28,
+      a: 0.45 + Math.random() * 0.5, x: 0,
+    };
+  }
+  resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = this.c.clientWidth, h = this.c.clientHeight;
+    if (!w || !h) return;
+    if (this.c.width !== Math.round(w * dpr) || this.c.height !== Math.round(h * dpr)) {
+      this.c.width = Math.round(w * dpr); this.c.height = Math.round(h * dpr);
+    }
+  }
+  step(dt) {
+    this.t += dt;
+    const aspect = this.c.height / Math.max(1, this.c.width);
+    for (let i = 0; i < this.flakes.length; i++) {
+      const f = this.flakes[i];
+      f.y += (f.v * dt) / Math.max(aspect, 0.4) * 0.75;
+      f.bx += 0.004 * dt;                                  // gentle wind
+      f.x = f.bx + Math.sin(this.t * f.freq + f.ph) * f.amp;
+      if (f.y > 1.06) this.flakes[i] = Object.assign(this.spawn(false), {});
+      if (f.bx > 1.05) f.bx -= 1.1;
+    }
+  }
+  draw() {
+    const { ctx, c } = this; const W = c.width, H = c.height;
+    ctx.clearRect(0, 0, W, H);
+    for (const f of this.flakes) {
+      const r = Math.max(1, f.r * W);
+      ctx.globalAlpha = f.a;
+      ctx.drawImage(FLAKE, f.x * W - r, f.y * H - r, r * 2, r * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+  snapshot() { return this.flakes.map((f) => ({ x: f.x, y: f.y, r: f.r, a: f.a })); }
+}
+function bakeSnow(ctx, flakes, W, H) {
+  for (const f of flakes) {
+    const r = Math.max(1.2, f.r * W);
+    ctx.globalAlpha = Math.min(1, f.a + 0.1);
+    ctx.drawImage(FLAKE, f.x * W - r, f.y * H - r, r * 2, r * 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
+const bgSnow = new Snow($('#bgSnow'), { count: isSmall() ? 40 : 70, sizeScale: 0.45 });
+const stageSnow = new Snow($('#stageSnow'), { count: isSmall() ? 70 : 120 });
+bgSnow.active = true;
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  for (const s of [bgSnow, stageSnow]) {
+    if (!s.active) continue;
+    s.resize(); s.step(dt); s.draw();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* =====================================================================
+   Audio (Web Audio, no files). Created on a user gesture for iOS.
+   ===================================================================== */
+let actx = null;
+function audio() {
+  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+  if (actx && actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(freq, dur = 0.14, vol = 0.16, type = 'sine', when = 0) {
+  if (!state.sound) return; const a = audio(); if (!a) return;
+  const t = a.currentTime + when;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function bell(freq, when = 0) { tone(freq, 0.9, 0.12, 'sine', when); tone(freq * 2.01, 0.5, 0.04, 'sine', when); tone(freq * 3.02, 0.25, 0.02, 'triangle', when); }
+function shutterSound() {
+  if (!state.sound) return; const a = audio(); if (!a) return;
+  const len = Math.floor(a.sampleRate * 0.09);
+  const buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  [[0, 2600, 0.55], [0.085, 1300, 0.4]].forEach(([when, f, v]) => {
+    const src = a.createBufferSource(); src.buffer = buf;
+    const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 0.8;
+    const g = a.createGain(); g.gain.value = v;
+    src.connect(bp); bp.connect(g); g.connect(a.destination);
+    src.start(a.currentTime + when);
+  });
+}
+
+/* =====================================================================
+   Camera
+   ===================================================================== */
+const video = $('#video');
+async function startCamera() {
+  stopCamera();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    const e = new Error('nomedia'); e.name = window.isSecureContext ? 'NotFoundError' : 'InsecureError'; throw e;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false,
+    });
+  } catch (err) {
+    if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    } else throw err;
+  }
+  state.stream = stream;
+  stream.getVideoTracks().forEach((t) => t.addEventListener('ended', () => {
+    if (state.screen === 'booth' && state.stream === stream) showError({ name: 'EndedError' });
+  }));
+  video.srcObject = stream;
+  video.muted = true; video.setAttribute('playsinline', ''); video.setAttribute('muted', '');
+  if (video.readyState < 1) await new Promise((r) => video.addEventListener('loadedmetadata', r, { once: true }));
+  try { await video.play(); } catch (_) { /* autoplay muted should be fine; tap shutter will resume */ }
+}
+function stopCamera() {
+  if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
+  state.stream = null;
+  video.srcObject = null;
+}
+
+function errorCopy(err) {
+  const n = err && err.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError')
+    return ['camera is snoozing', 'Camera access was blocked. Allow camera access for this page (tap the "aA" or 🔒 icon in the address bar), then try again.'];
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError')
+    return ['no camera found', "We couldn't find a camera on this device. Plug one in (or try your phone), then try again."];
+  if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError')
+    return ['camera is busy', 'Another app (Zoom, FaceTime, another tab…) might be using the camera. Close it and try again.'];
+  if (n === 'InsecureError')
+    return ['needs a secure page', 'Browsers only allow the camera on https:// pages or localhost. Open this page over https and try again.'];
+  if (n === 'EndedError')
+    return ['camera disconnected', 'The camera stopped sending video. Reconnect it and try again.'];
+  return ['oh, snow!', "Something went wrong starting the camera. Let's try again."];
+}
+function showError(err) {
+  stopCamera();
+  state.runId++; state.running = false;
+  const [t, p] = errorCopy(err);
+  $('#errTitle').textContent = t; $('#errText').textContent = p;
+  $('#errModal').hidden = false;
+  $('#errRetry').focus();
+}
+
+/* =====================================================================
+   Screens
+   ===================================================================== */
+function show(name) {
+  state.screen = name;
+  for (const id of ['landing', 'booth', 'result']) $('#' + id).hidden = id !== name;
+  stageSnow.active = name === 'booth' && state.snow;
+  bgSnow.active = name !== 'booth';
+  $('#stageSnow').style.visibility = state.snow ? 'visible' : 'hidden';
+  if (name !== 'booth') { stopCamera(); state.runId++; state.running = false; }
+  window.scrollTo(0, 0);
+}
+
+async function enterBooth() {
+  audio();                         // unlock audio on this tap (iOS)
+  $('#errModal').hidden = true;
+  resetBooth();
+  show('booth');
+  try { await startCamera(); }
+  catch (err) { console.warn(err); showError(err); }
+}
+function resetBooth() {
+  state.shots = [];
+  $$('.thumb').forEach((t) => { t.classList.remove('filled'); t.innerHTML = ''; });
+  $('#counter').textContent = '4 shots';
+  $('#freeze').classList.remove('show');
+  setBusy(false);
+}
+function setBusy(b) {
+  state.running = b;
+  $('#shootBtn').disabled = b;
+  $('#backBtn').disabled = false;
+  $('#countSel').disabled = b;
+  $$('#filterChips .chip').forEach((c) => (c.disabled = b));
+  $('#shootBtn span').textContent = b ? '…' : 'START';
+}
+
+/* =====================================================================
+   Capture sequence
+   ===================================================================== */
+function popNumber(n) {
+  const el = $('#count');
+  el.classList.remove('pop'); void el.offsetWidth;
+  el.textContent = n; el.classList.add('pop');
+}
+function stageMsg(text, ms = 1200) {
+  const el = $('#stageMsg'); el.textContent = text; el.classList.add('show');
+  clearTimeout(stageMsg._t); stageMsg._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function grabRaw() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const c = mk(PHOTO_W, PHOTO_H), x = c.getContext('2d');
+  if (!vw || !vh) { x.fillStyle = '#222'; x.fillRect(0, 0, PHOTO_W, PHOTO_H); return c; }
+  // object-fit: cover crop, identical to the preview
+  const target = PHOTO_W / PHOTO_H;
+  let sw = vw, sh = vh;
+  if (vw / vh > target) sw = vh * target; else sh = vw / target;
+  const sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+  x.translate(PHOTO_W, 0); x.scale(-1, 1);           // mirror like a selfie
+  x.drawImage(video, sx, sy, sw, sh, 0, 0, PHOTO_W, PHOTO_H);
+  return c;
+}
+
+async function runSequence() {
+  if (state.running || !state.stream) return;
+  audio();
+  if (video.paused) { try { await video.play(); } catch (_) {} }
+  const id = ++state.runId;
+  const alive = () => id === state.runId && state.screen === 'booth';
+  resetBooth(); setBusy(true);
+  for (let i = 0; i < 4; i++) {
+    $('#counter').textContent = `photo ${i + 1} of 4`;
+    stageMsg(i === 0 ? 'get ready ✦' : ['strike a pose!', 'now a silly one', 'last one, make it cute'][i - 1], 900);
+    for (let n = state.countdown; n >= 1; n--) {
+      popNumber(n);
+      tone(n === 1 ? 988 : 659, 0.12, 0.16);
+      await sleep(1000);
+      if (!alive()) return;
+    }
+    // capture
+    const shot = {
+      raw: grabRaw(),
+      flakes: state.snow ? stageSnow.snapshot() : null,
+      seed: (Math.random() * 1e9) | 0,
+      cache: {},
+    };
+    state.shots.push(shot);
+    const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+    shutterSound();
+    const processed = getProcessed(shot, state.filter);
+    const fz = $('#freeze'); fz.width = PHOTO_W; fz.height = PHOTO_H;
+    fz.getContext('2d').drawImage(processed, 0, 0);
+    fz.classList.add('show');
+    addThumb(i, processed);
+    await sleep(900);
+    fz.classList.remove('show');
+    if (!alive()) return;
+    if (i < 3) { await sleep(600); if (!alive()) return; }
+  }
+  $('#counter').textContent = 'developing…';
+  await sleep(350);
+  if (!alive()) return;
+  state.decorSeed = (Math.random() * 1e9) | 0;
+  setBusy(false);
+  await showResult();
+}
+function addThumb(i, src) {
+  const slot = $$('.thumb')[i];
+  const c = mk(160, 120); c.getContext('2d').drawImage(src, 0, 0, 160, 120);
+  slot.innerHTML = ''; slot.appendChild(c); slot.classList.add('filled');
+}
+
+/* =====================================================================
+   Filters (pixel-level so they are baked into exports on every browser)
+   ===================================================================== */
+const FILTER_GRAIN = { none: 7, bw: 46, warm: 30, glow: 12 };
+function getProcessed(shot, filter) {
+  if (!shot.cache[filter]) shot.cache[filter] = processShot(shot, filter);
+  return shot.cache[filter];
+}
+function processShot(shot, filter) {
+  const W = PHOTO_W, H = PHOTO_H;
+  const c = mk(W, H), x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(shot.raw, 0, 0);
+  const img = x.getImageData(0, 0, W, H), d = img.data;
+  const rnd = mulberry32(shot.seed);
+  const G = FILTER_GRAIN[filter];
+  const clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i], g = d[i + 1], b = d[i + 2];
+    if (filter === 'bw') {
+      let l = 0.299 * r + 0.587 * g + 0.114 * b;
+      l = (l - 128) * 1.45 + 132;                      // punchy contrast
+      r = g = b = l;
+    } else if (filter === 'warm') {
+      const sr = r * 0.393 + g * 0.769 + b * 0.189, sg = r * 0.349 + g * 0.686 + b * 0.168, sb = r * 0.272 + g * 0.534 + b * 0.131;
+      r = r * 0.55 + sr * 0.45; g = g * 0.55 + sg * 0.45; b = b * 0.55 + sb * 0.45;
+      r = r * 0.84 + 30; g = g * 0.84 + 24; b = b * 0.8 + 16;  // faded blacks + warm cast
+    } else if (filter === 'glow') {
+      r = r * 1.05 + 14; g = g * 1.04 + 12; b = b * 1.03 + 14;
+      const l = (r + g + b) / 3; r = l + (r - l) * 0.9; g = l + (g - l) * 0.9; b = l + (b - l) * 0.9;
+    }
+    // monochrome film grain, slightly stronger in the mid-tones
+    const lum = (r + g + b) / 765;
+    const n = (rnd() - 0.5) * G * (0.55 + 1.8 * lum * (1 - lum));
+    d[i] = clamp(r + n); d[i + 1] = clamp(g + n); d[i + 2] = clamp(b + n);
+  }
+  x.putImageData(img, 0, 0);
+
+  if (filter === 'glow') {   // bloom: blurred copy screened on top (downscale/upscale blur works everywhere)
+    const s1 = mk(W / 4, H / 4), s2 = mk(W / 16, H / 16);
+    s1.getContext('2d').drawImage(c, 0, 0, s1.width, s1.height);
+    s2.getContext('2d').drawImage(s1, 0, 0, s2.width, s2.height);
+    s1.getContext('2d').drawImage(s2, 0, 0, s1.width, s1.height);
+    x.save(); x.imageSmoothingQuality = 'high';
+    x.globalCompositeOperation = 'screen'; x.globalAlpha = 0.5; x.drawImage(s1, 0, 0, W, H);
+    x.globalCompositeOperation = 'soft-light'; x.globalAlpha = 0.25; x.fillStyle = '#ffd9e3'; x.fillRect(0, 0, W, H);
+    x.restore();
+  }
+  if (filter === 'bw' || filter === 'warm') {   // vignette
+    const v = x.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.68);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, filter === 'bw' ? 'rgba(0,0,0,.5)' : 'rgba(40,18,5,.42)');
+    x.fillStyle = v; x.fillRect(0, 0, W, H);
+  }
+  if (shot.flakes) bakeSnow(x, shot.flakes, W, H);
+  return c;
+}
+
+/* =====================================================================
+   Doodles (pure canvas paths)
+   ===================================================================== */
+function dSnowflake(c, x, y, s, col, rot = 0) {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  c.strokeStyle = col; c.lineWidth = Math.max(1.6, s * 0.12); c.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    c.rotate(Math.PI / 3); c.beginPath();
+    c.moveTo(0, 0); c.lineTo(0, -s);
+    c.moveTo(0, -s * 0.55); c.lineTo(-s * 0.28, -s * 0.82);
+    c.moveTo(0, -s * 0.55); c.lineTo(s * 0.28, -s * 0.82);
+    c.stroke();
+  }
+  c.restore();
+}
+function dStar(c, x, y, s, col, rot = 0) {
+  c.save(); c.translate(x, y); c.rotate(rot); c.fillStyle = col; c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? s * 0.45 : s, a = (i * Math.PI) / 5 - Math.PI / 2;
+    c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  c.closePath(); c.lineJoin = 'round'; c.fill(); c.restore();
+}
+function dSparkle(c, x, y, s, col) {
+  c.save(); c.translate(x, y); c.fillStyle = col; c.beginPath();
+  c.moveTo(0, -s); c.quadraticCurveTo(0, 0, s, 0); c.quadraticCurveTo(0, 0, 0, s);
+  c.quadraticCurveTo(0, 0, -s, 0); c.quadraticCurveTo(0, 0, 0, -s); c.fill(); c.restore();
+}
+function dDot(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); }
+function leaf(c, L, w) {
+  const f = [0.8, 0.95, 0.75, 0];
+  c.beginPath(); c.moveTo(0, 0);
+  let px = 0;
+  for (let i = 1; i <= 4; i++) { const nx = (L * i) / 4; c.quadraticCurveTo((px + nx) / 2, -w * 0.3 * (f[i - 1] + 0.3), nx, -w * f[i - 1]); px = nx; }
+  for (let i = 3; i >= 0; i--) { const nx = (L * i) / 4; c.quadraticCurveTo((px + nx) / 2, w * 0.3 * (f[i] + 0.3), nx, i === 0 ? 0 : w * f[i - 1]); px = nx; }
+  c.closePath();
+}
+function dHolly(c, x, y, s, leafCol, berryCol, rot = 0) {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  for (const a of [-2.5, -0.65]) {
+    c.save(); c.rotate(a); leaf(c, s * 1.7, s * 0.42);
+    c.fillStyle = leafCol; c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = Math.max(1, s * 0.05);
+    c.beginPath(); c.moveTo(s * 0.15, 0); c.lineTo(s * 1.45, 0); c.stroke();
+    c.restore();
+  }
+  for (const [bx, by] of [[-s * 0.2, s * 0.1], [s * 0.22, s * 0.12], [0, -s * 0.2]]) {
+    dDot(c, bx, by, s * 0.24, berryCol);
+    dDot(c, bx - s * 0.07, by - s * 0.07, s * 0.07, 'rgba(255,255,255,.6)');
+  }
+  c.restore();
+}
+function dBow(c, x, y, s, col, rot = 0) {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = Math.max(1, s * 0.05); c.lineJoin = 'round';
+  for (const k of [-1, 1]) {
+    c.beginPath(); c.moveTo(0, 0);
+    c.bezierCurveTo(k * s * 1.3, -s * 1.0, k * s * 1.4, s * 0.7, 0, 0); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(k * s * 0.08, s * 0.1);
+    c.lineTo(k * s * 0.6, s * 1.15); c.lineTo(k * s * 0.32, s * 1.02); c.lineTo(k * s * 0.18, s * 1.25);
+    c.lineTo(-k * s * 0.05, s * 0.15); c.closePath(); c.fill(); c.stroke();
+  }
+  dDot(c, 0, 0, s * 0.22, col); c.beginPath(); c.arc(0, 0, s * 0.22, 0, 7); c.stroke();
+  c.restore();
+}
+
+/* =====================================================================
+   Strip rendering
+   ===================================================================== */
+const THEMES = {
+  cream: { bg: '#f4ecdc', ink: '#8e1d24', sub: '#3e5c40', doodles: ['#b3262c', '#2f5d3a', '#c9a227'], bow: '#b3262c', leaf: '#2f5d3a', berry: '#c62a2f' },
+  red:   { bg: '#9e1b22', ink: '#fbf1de', sub: '#f2d38a', doodles: ['#fbf1de', '#e8c15a', '#f6d7c0'], bow: '#e3b74a', leaf: '#245c37', berry: '#f4e6c8' },
+  green: { bg: '#1f4a33', ink: '#fbf1de', sub: '#e8c15a', doodles: ['#fbf1de', '#e8c15a', '#e2575c'], bow: '#c8282e', leaf: '#7fb07a', berry: '#e0343a' },
+  black: { bg: '#151515', ink: '#f6eddc', sub: '#d8b45a', doodles: ['#d8b45a', '#f6eddc', '#d9474c'], bow: '#c8282e', leaf: '#3f8a50', berry: '#e0343a' },
+};
+const M = 50, GAP = 28, FOOT = 300;
+const STRIP_W = PHOTO_W + M * 2, STRIP_H = M + PHOTO_H * 4 + GAP * 3 + FOOT;   // 900 x 2834
+
+function dateText() {
+  const d = new Date();
+  return `${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+}
+function spacedText(c, text, cx, y, spacing) {
+  const chars = [...text];
+  const widths = chars.map((ch) => c.measureText(ch).width);
+  const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  let x = cx - total / 2;
+  c.textAlign = 'left';
+  chars.forEach((ch, i) => { c.fillText(ch, x, y); x += widths[i] + spacing; });
+}
+
+function renderStrip(canvas) {
+  const T = THEMES[state.theme];
+  canvas.width = STRIP_W; canvas.height = STRIP_H;
+  const c = canvas.getContext('2d');
+  const rnd = mulberry32(state.decorSeed);
+  c.fillStyle = T.bg; c.fillRect(0, 0, STRIP_W, STRIP_H);
+
+  // photos
+  state.shots.forEach((shot, i) => {
+    const y = M + i * (PHOTO_H + GAP);
+    c.drawImage(getProcessed(shot, state.filter), M, y, PHOTO_W, PHOTO_H);
+    c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 2; c.strokeRect(M + 1, y + 1, PHOTO_W - 2, PHOTO_H - 2);
+  });
+
+  // side-margin doodles
+  const small = [dSnowflake, dStar, dSparkle, dDot];
+  const col = () => T.doodles[(rnd() * T.doodles.length) | 0];
+  for (let i = 0; i < 4; i++) {
+    const top = M + i * (PHOTO_H + GAP);
+    for (const side of [M / 2, STRIP_W - M / 2]) {
+      const n = 2 + ((rnd() * 2) | 0);
+      for (let k = 0; k < n; k++) {
+        const y = top + 40 + ((PHOTO_H - 80) * (k + 0.2 + rnd() * 0.6)) / n;
+        const f = small[(rnd() * small.length) | 0];
+        const s = f === dDot ? 3 + rnd() * 2 : f === dSparkle ? 9 + rnd() * 6 : 9 + rnd() * 6;
+        c.globalAlpha = 0.9;
+        f(c, side + (rnd() - 0.5) * 8, y, s, col(), rnd() * 6);
+      }
+    }
+    if (i < 3) {   // tiny sparkles in the gaps
+      const gy = top + PHOTO_H + GAP / 2;
+      for (let k = 0; k < 3; k++) dSparkle(c, M + PHOTO_W * (0.2 + 0.3 * k) + (rnd() - 0.5) * 60, gy, 6, col());
+    }
+  }
+  c.globalAlpha = 1;
+
+  // stickers overlapping photo corners
+  dBow(c, STRIP_W / 2, M - 2, 30, T.bow, (rnd() - 0.5) * 0.2);
+  dHolly(c, M + PHOTO_W - 6, M + 4 * PHOTO_H + 3 * GAP - 8, 30, T.leaf, T.berry, -0.4);
+  dStar(c, M + 4, M + PHOTO_H + GAP + 4, 15, T.doodles[2] === '#c9a227' ? '#c9a227' : T.sub, 0.3);
+
+  // footer
+  const fy = STRIP_H - FOOT;
+  const capText = state.caption.trim() || ' ';
+  let size = 104;
+  c.fillStyle = T.ink; c.textBaseline = 'alphabetic'; c.textAlign = 'center';
+  do { c.font = `700 ${size}px Caveat, cursive`; size -= 4; } while (c.measureText(capText).width > STRIP_W - 2 * 170 && size > 44);
+  const capY = state.showDate ? fy + 150 : fy + 175;
+  c.fillText(capText, STRIP_W / 2, capY);
+  if (state.showDate) {
+    c.fillStyle = T.sub; c.font = '800 28px Nunito, sans-serif';
+    spacedText(c, `✦  ${dateText()}  ✦`, STRIP_W / 2, fy + 220, 6);
+  }
+  // footer doodles flanking the caption
+  dHolly(c, 105, fy + 120, 30, T.leaf, T.berry, 0.35);
+  dHolly(c, STRIP_W - 105, fy + 120, 30, T.leaf, T.berry, -0.35 + Math.PI * 0.08);
+  dSnowflake(c, 70, fy + 215, 16, T.doodles[0], 0.2);
+  dSnowflake(c, STRIP_W - 75, fy + 225, 13, T.doodles[1], 0.5);
+  dStar(c, 160, fy + 230, 9, T.doodles[1], 0.2);
+  dStar(c, STRIP_W - 150, fy + 50, 10, T.doodles[2], -0.2);
+  dSparkle(c, 140, fy + 45, 10, T.doodles[2]);
+  dSparkle(c, STRIP_W - 165, fy + 205, 8, T.doodles[0]);
+
+  // paper grain over everything (shows in the export)
+  grainOverlay(c, STRIP_W, STRIP_H, state.theme === 'black' ? 0.16 : 0.1);
+  return canvas;
+}
+
+function renderStory(strip) {
+  const W = 1080, H = 1920;
+  const cv = mk(W, H), c = cv.getContext('2d');
+  const rnd = mulberry32(state.decorSeed + 7);
+  const redBg = state.theme !== 'red';
+  const g = c.createLinearGradient(0, 0, 0, H);
+  if (redBg) { g.addColorStop(0, '#8e1820'); g.addColorStop(1, '#3d090e'); }
+  else { g.addColorStop(0, '#24503a'); g.addColorStop(1, '#0d2016'); }
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // bokeh lights
+  for (let i = 0; i < 46; i++) {
+    const x = rnd() * W, y = rnd() * H, r = 12 + rnd() * 60;
+    const gold = rnd() > 0.35;
+    const rg = c.createRadialGradient(x, y, 0, x, y, r);
+    const a = 0.08 + rnd() * 0.22;
+    rg.addColorStop(0, gold ? `rgba(255,214,120,${a})` : `rgba(255,245,225,${a})`);
+    rg.addColorStop(1, 'rgba(255,214,120,0)');
+    c.fillStyle = rg; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  }
+  // snow + doodles
+  const flakes = Array.from({ length: 170 }, () => ({ x: rnd(), y: rnd(), r: 0.002 + Math.pow(rnd(), 2.5) * 0.008, a: 0.4 + rnd() * 0.5 }));
+  bakeSnow(c, flakes, W, H);
+  for (let i = 0; i < 14; i++) {
+    const f = [dSnowflake, dStar, dSparkle][i % 3];
+    c.globalAlpha = 0.5 + rnd() * 0.4;
+    f(c, rnd() * W, rnd() * H, 10 + rnd() * 16, i % 2 ? '#f0d48f' : '#f6eedd', rnd() * 6);
+  }
+  c.globalAlpha = 1;
+  // the strip, tilted, with shadow and tape
+  const maxH = 1600, maxW = 860;
+  const s = Math.min(maxH / strip.height, maxW / strip.width);
+  const sw = strip.width * s, sh = strip.height * s;
+  c.save();
+  c.translate(W / 2, H / 2 - 20); c.rotate(-0.035);
+  c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 50; c.shadowOffsetY = 26;
+  c.fillStyle = THEMES[state.theme].bg; c.fillRect(-sw / 2, -sh / 2, sw, sh);
+  c.shadowColor = 'transparent';
+  c.drawImage(strip, -sw / 2, -sh / 2, sw, sh);
+  c.rotate(0.06);
+  c.fillStyle = 'rgba(246,238,221,.78)'; c.fillRect(-85, -sh / 2 - 26, 170, 54);
+  c.fillStyle = 'rgba(0,0,0,.05)';
+  for (let i = 0; i < 6; i++) c.fillRect(-85 + i * 30, -sh / 2 - 26, 2, 54);
+  c.restore();
+  // little signature
+  c.fillStyle = 'rgba(246,238,221,.85)'; c.textAlign = 'center';
+  c.font = '700 46px Caveat, cursive';
+  c.fillText('✦ merry little photobooth ✦', W / 2, H - 70);
+  grainOverlay(c, W, H, 0.1);
+  return cv;
+}
+
+/* =====================================================================
+   Result screen
+   ===================================================================== */
+const stripCanvas = $('#stripCanvas');
+let renderQueued = false;
+function queueRender() {
+  if (renderQueued) return; renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; renderStrip(stripCanvas); });
+}
+async function fontsReady() {
+  try {
+    await Promise.all([document.fonts.load('700 100px Caveat'), document.fonts.load('800 28px Nunito')]);
+  } catch (_) {}
+}
+function syncChips() {
+  $$('#resultChips .chip, #filterChips .chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === state.filter)));
+  $('#stage').dataset.filter = state.filter;
+}
+async function showResult() {
+  await fontsReady();
+  syncChips();
+  renderStrip(stripCanvas);
+  stripCanvas.style.animation = 'none'; void stripCanvas.offsetWidth; stripCanvas.style.animation = '';
+  show('result');
+  [1047, 1319, 1568, 2093].forEach((f, i) => bell(f, i * 0.11));
+}
+
+function stamp() { return new Date().toISOString().slice(0, 10); }
+function canvasBlob(cv) { return new Promise((r) => cv.toBlob(r, 'image/png')); }
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* Flipbook (boomerang) clip via MediaRecorder */
+function pickMime() {
+  if (!window.MediaRecorder) return null;
+  const opts = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  return opts.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+}
+let flipUrl = null;
+async function makeFlipbook() {
+  const modal = $('#flipModal');
+  modal.hidden = false; $('#flipBusy').hidden = false; $('#flipDone').hidden = true; $('#flipFail').hidden = true;
+  const mime = pickMime();
+  const cv = mk(880, 820);
+  if (mime === null || !cv.captureStream) { $('#flipBusy').hidden = true; $('#flipFail').hidden = false; return; }
+  await fontsReady();
+  const c = cv.getContext('2d'), T = THEMES[state.theme];
+  const frames = state.shots.map((s) => getProcessed(s, state.filter));
+  const order = [0, 1, 2, 3, 2, 1];
+  const drawFrame = (idx) => {
+    c.fillStyle = T.bg; c.fillRect(0, 0, cv.width, cv.height);
+    c.drawImage(frames[idx], 40, 40, 800, 600);
+    c.fillStyle = T.ink; c.textAlign = 'center'; c.font = '700 80px Caveat, cursive';
+    c.fillText(state.caption.trim() || ' ', 440, 740);
+    dSnowflake(c, 90, 730, 18, T.doodles[0], 0.3); dSnowflake(c, 790, 730, 18, T.doodles[1], 0.1);
+    grainOverlay(c, cv.width, cv.height, 0.08);
+  };
+  drawFrame(0);
+  let rec, chunks = [];
+  try {
+    const stream = cv.captureStream(30);
+    rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5e6 }) : new MediaRecorder(stream);
+  } catch (e) { console.warn(e); $('#flipBusy').hidden = true; $('#flipFail').hidden = false; return; }
+  rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+  const done = new Promise((r) => (rec.onstop = r));
+  rec.start(100);
+  const perFrame = 170, loops = 4, total = order.length * loops * perFrame;
+  const t0 = performance.now();
+  const tick = setInterval(() => {   // redraw continuously so every captured frame is fresh
+    const k = Math.floor((performance.now() - t0) / perFrame) % order.length;
+    drawFrame(order[k]);
+  }, 33);
+  await sleep(total);
+  clearInterval(tick); rec.stop(); await done;
+  const type = rec.mimeType || mime || 'video/webm';
+  const blob = new Blob(chunks, { type });
+  if (flipUrl) URL.revokeObjectURL(flipUrl);
+  flipUrl = URL.createObjectURL(blob);
+  const v = $('#flipVideo'); v.src = flipUrl; v.play().catch(() => {});
+  const a = $('#flipDl'); a.href = flipUrl; a.download = `merry-photobooth-${stamp()}-flipbook.${type.includes('mp4') ? 'mp4' : 'webm'}`;
+  $('#flipBusy').hidden = true; $('#flipDone').hidden = false;
+}
+function closeFlip() { $('#flipModal').hidden = true; const v = $('#flipVideo'); v.pause(); }
+
+/* =====================================================================
+   Wiring
+   ===================================================================== */
+$('#startBtn').addEventListener('click', enterBooth);
+$('#errRetry').addEventListener('click', enterBooth);
+$('#errClose').addEventListener('click', () => { $('#errModal').hidden = true; show('landing'); });
+$('#backBtn').addEventListener('click', () => show('landing'));
+$('#shootBtn').addEventListener('click', runSequence);
+
+function setFilter(f) {
+  state.filter = f; syncChips();
+  if (state.screen === 'result') queueRender();
+}
+$$('#filterChips .chip, #resultChips .chip').forEach((b) => b.addEventListener('click', () => setFilter(b.dataset.filter)));
+
+$('#snowToggle').addEventListener('click', (e) => {
+  state.snow = !state.snow; e.currentTarget.setAttribute('aria-pressed', String(state.snow));
+  stageSnow.active = state.snow && state.screen === 'booth';
+  $('#stageSnow').style.visibility = state.snow ? 'visible' : 'hidden';
+});
+$('#soundToggle').addEventListener('click', (e) => {
+  state.sound = !state.sound; e.currentTarget.setAttribute('aria-pressed', String(state.sound));
+  if (state.sound) { audio(); tone(880, 0.1, 0.12); }
+});
+$('#countSel').addEventListener('change', (e) => (state.countdown = +e.target.value));
+
+$('#caption').addEventListener('input', (e) => { state.caption = e.target.value; queueRender(); });
+$('#showDate').addEventListener('change', (e) => { state.showDate = e.target.checked; queueRender(); });
+$$('#swatches .swatch').forEach((b) => b.addEventListener('click', () => {
+  state.theme = b.dataset.theme;
+  $$('#swatches .swatch').forEach((s) => s.setAttribute('aria-pressed', String(s === b)));
+  queueRender();
+}));
+
+$('#dlStrip').addEventListener('click', async () => {
+  renderStrip(stripCanvas);
+  downloadBlob(await canvasBlob(stripCanvas), `merry-photobooth-${stamp()}-strip.png`);
+});
+$('#dlStory').addEventListener('click', async () => {
+  renderStrip(stripCanvas);
+  downloadBlob(await canvasBlob(renderStory(stripCanvas)), `merry-photobooth-${stamp()}-story.png`);
+});
+$('#flipBtn').addEventListener('click', makeFlipbook);
+$('#flipClose').addEventListener('click', closeFlip);
+$('#flipClose2').addEventListener('click', closeFlip);
+$('#retakeBtn').addEventListener('click', enterBooth);
+$('#homeBtn').addEventListener('click', () => show('landing'));
+
+// Native share sheet (handy on phones for straight-to-Instagram)
+(async () => {
+  try {
+    const probe = new File([new Blob(['x'], { type: 'image/png' })], 'p.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [probe] })) {
+      const btn = $('#shareBtn'); btn.hidden = false;
+      btn.addEventListener('click', async () => {
+        renderStrip(stripCanvas);
+        const story = renderStory(stripCanvas);
+        const files = [
+          new File([await canvasBlob(stripCanvas)], `merry-photobooth-strip.png`, { type: 'image/png' }),
+          new File([await canvasBlob(story)], `merry-photobooth-story.png`, { type: 'image/png' }),
+        ];
+        try { await navigator.share({ files, title: 'merry little photobooth' }); } catch (_) {}
+      });
+    }
+  } catch (_) {}
+})();
+
+// Spacebar: start from landing, or start the 4-shot sequence in the booth
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' && e.key !== ' ') return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+  if (!$('#errModal').hidden || !$('#flipModal').hidden) return;
+  if (state.screen === 'booth') { e.preventDefault(); runSequence(); }
+  else if (state.screen === 'landing') { e.preventDefault(); enterBooth(); }
+});
+
+// Stop the camera when the page is hidden/left; restart when coming back to the booth
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (state.stream) { stopCamera(); state.runId++; setBusy(false); } }
+  else if (state.screen === 'booth' && !state.stream && $('#errModal').hidden) {
+    resetBooth(); startCamera().catch(showError);
+  }
+});
+addEventListener('pagehide', stopCamera);
+
+// Test hook (read-only): lets automated checks inspect the latest export.
+window.__booth = { state, renderStrip, renderStory, stripCanvas };
+})();
+</script>
+</body>
+</html>
